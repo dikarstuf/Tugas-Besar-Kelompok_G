@@ -1,6 +1,6 @@
 #ifndef PENJUAL_H_INCLUDED
 #define PENJUAL_H_INCLUDED
-#include "penawaran.h"
+#include "PenawaranMenu.h"
 #include <string>
 #include <iostream>
 

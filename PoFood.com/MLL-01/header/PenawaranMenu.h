@@ -1,6 +1,6 @@
 #ifndef PENAWARAN_H_INCLUDED
 #define PENAWARAN_H_INCLUDED
-#include "menu.h"
+#include "Menu.h"
 #include <string>
 #include <iostream>
 

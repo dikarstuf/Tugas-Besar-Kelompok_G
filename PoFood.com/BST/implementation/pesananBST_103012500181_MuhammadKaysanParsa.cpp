@@ -441,28 +441,6 @@ void printRiwayatPelanggan(const BST &T, const string &namaPelanggan)
     }
 }
 
-/* ====================================================
-                  DATA DUMMY DAN INPUT
-   ==================================================== */
-
-void buatDataDummy(BST &T)
-{
-    // id penjual dan id menu mengacu pada data dummy MLL (P01-P05, M01-M05)
-    // total harga = harga penawaran x jumlah pesanan
-    insertNode(T, createNode(Pesanan{"Andi",  "P01", "M01",  5,  75000, "lunas",       "diambil"}));
-    insertNode(T, createNode(Pesanan{"Budi",  "P02", "M01",  3,  51000, "lunas",       "dikirim"}));
-    insertNode(T, createNode(Pesanan{"Citra", "P03", "M03",  8,  64000, "belum bayar", "menunggu"}));
-    insertNode(T, createNode(Pesanan{"Dina",  "P04", "M05",  2,  40000, "lunas",       "diambil"}));
-    insertNode(T, createNode(Pesanan{"Eka",   "P01", "M02",  4,  72000, "lunas",       "dikirim"}));
-    insertNode(T, createNode(Pesanan{"Fajar", "P03", "M02",  7, 112000, "belum bayar", "menunggu"}));
-    insertNode(T, createNode(Pesanan{"Gita",  "P05", "M03", 10,  75000, "lunas",       "diambil"}));
-    insertNode(T, createNode(Pesanan{"Hadi",  "P04", "M04",  1,  23000, "lunas",       "dikirim"}));
-    insertNode(T, createNode(Pesanan{"Indah", "P01", "M01",  6,  90000, "belum bayar", "menunggu"}));
-    insertNode(T, createNode(Pesanan{"Joko",  "P04", "M05",  9, 180000, "lunas",       "diambil"}));
-    insertNode(T, createNode(Pesanan{"Andi",  "P03", "M03",  3,  24000, "lunas",       "dikirim"}));   // key kembar (3)
-    insertNode(T, createNode(Pesanan{"Budi",  "P01", "M02",  5,  90000, "lunas",       "diambil"}));   // key kembar (5)
-}
-
 infotypePesanan inputPesanan()
 {
     infotypePesanan x;

@@ -1,32 +1,38 @@
 #include "interface.h"
+#include "Khusus/header/khusus.h"
+#include "Bonus/header/bonus.h"
 #include <cstdlib>
 
-string inputTeks(string label) {
+string inputTeks(const string &label)
+{
     string s;
-    do {
-        cout << label;
-        if (!getline(cin, s)) exit(0);   // input ditutup
-    } while (s.empty());
+    cout << label;
+    if (!getline(cin >> ws, s))
+    {
+        exit(0);                        // input ditutup
+    }
     return s;
 }
 
-int inputAngka(string label) {
-    while (true) {
+int inputAngka(const string &label, int minimal, int maksimal)
+{
+    while (true)
+    {
         string s = inputTeks(label);
-        // maksimal 7 digit agar tidak overflow
-        if (s.length() <= 7 && s.find_first_not_of("0123456789") == string::npos) {
-            return atoi(s.c_str());
+        if (s.length() <= 7 && s.find_first_not_of("0123456789") == string::npos)
+        {
+            int n = atoi(s.c_str());
+            if (n >= minimal && n <= maksimal)
+            {
+                return n;
+            }
         }
-        cout << "Masukkan angka 0 - 9999999.\n";
+        cout << "Masukkan angka " << minimal << " - " << maksimal << "." << endl;
     }
 }
 
-static void hasil(bool sukses, string pesanGagal) {
-    if (sukses) cout << "Berhasil.\n";
-    else cout << "Gagal: " << pesanGagal << endl;
-}
-
-void tampilMenuUtama() {
+void tampilMenuUtama()
+{
     cout << "\n=============== POFOOD.COM ===============\n";
     cout << " 1. Tambah penjual\n";
     cout << " 2. Tambah menu\n";
@@ -48,140 +54,199 @@ void tampilMenuUtama() {
     cout << "==========================================\n";
 }
 
-void menuTambahPenjual(Pofood &P) {
-    Penjual x;
-    x.idPenjual = inputTeks("ID penjual : ");
-    x.nama = inputTeks("Nama       : ");
-    x.kontak = inputTeks("Kontak     : ");
-    hasil(insertPenjual(P, x), "ID penjual sudah dipakai.");
-}
-
-void menuTambahMenu(Pofood &P) {
-    Menu x;
-    x.idMenu = inputTeks("ID menu      : ");
-    x.namaMakanan = inputTeks("Nama makanan : ");
-    x.kategori = inputTeks("Kategori     : ");
-    hasil(insertMenu(P, x), "ID menu sudah dipakai.");
-}
-
-void menuTambahPenawaran(Pofood &P) {
-    string idP = inputTeks("ID penjual : ");
-    string idM = inputTeks("ID menu    : ");
-    if (findPenjual(P, idP) == NULL || findMenu(P, idM) == NULL) {
-        cout << "Gagal: penjual atau menu tidak ditemukan.\n";
+void menuTambahPenjual(ListPenjual &LPj)
+{
+    infotypePenjual x = inputPenjual();
+    if (findElm(LPj, x.idPenjual) != NULL)
+    {
+        cout << "Gagal: ID penjual sudah dipakai." << endl;
         return;
     }
-    Penawaran x;
-    x.harga = inputAngka("Harga      : ");
-    x.stok = inputAngka("Stok       : ");
-    if (x.stok == 0) {
+    insertLast(LPj, createElemen(x));
+    cout << "Penjual berhasil ditambahkan." << endl;
+}
+
+void menuTambahMenu(ListMenu &LM)
+{
+    infotypeMenu x = inputMenu();
+    if (findElm(LM, x.idMenu) != NULL)
+    {
+        cout << "Gagal: ID menu sudah dipakai." << endl;
+        return;
+    }
+    insertLast(LM, createElemen(x));
+    cout << "Menu berhasil ditambahkan." << endl;
+}
+
+void menuTambahPenawaran(ListPenjual &LPj, const ListMenu &LM)
+{
+    addressPenjual J = findElm(LPj, inputTeks("ID penjual : "));
+    addressMenu M = findElm(LM, inputTeks("ID menu    : "));
+    if (J == NULL || M == NULL)
+    {
+        cout << "Gagal: penjual atau menu tidak ditemukan." << endl;
+        return;
+    }
+    if (findElm(J->LP, M->info.idMenu) != NULL)
+    {
+        cout << "Gagal: penawaran sudah ada." << endl;
+        return;
+    }
+
+    infotypePenawaran x;
+    x.harga = inputAngka("Harga      : ", 1, 1000000);
+    x.stok = inputAngka("Stok       : ", 0, 1000);
+    if (x.stok == 0)
+    {
         x.status = "habis";
-    } else {
-        int pilih;
-        do {
-            pilih = inputAngka("Status (1. tersedia, 2. PO) : ");
-        } while (pilih != 1 && pilih != 2);
+    }
+    else
+    {
+        int pilih = inputAngka("Status (1. tersedia, 2. PO) : ", 1, 2);
         x.status = (pilih == 1) ? "tersedia" : "PO";
     }
-    hasil(insertRelasi(P, idP, idM, x), "penawaran sudah ada.");
+    insertLast(J->LP, createElemen(x, M));
+    cout << "Penawaran berhasil ditambahkan." << endl;
 }
 
-void menuHapusPenjual(Pofood &P) {
-    string id = inputTeks("ID penjual : ");
-    hasil(deletePenjual(P, id), "penjual tidak ditemukan.");
-}
-
-void menuHapusMenu(Pofood &P) {
-    string id = inputTeks("ID menu : ");
-    hasil(deleteMenu(P, id), "menu tidak ditemukan.");
-}
-
-void menuHapusPenawaran(Pofood &P) {
-    string idP = inputTeks("ID penjual : ");
-    string idM = inputTeks("ID menu    : ");
-    hasil(deleteRelasi(P, idP, idM), "penawaran tidak ditemukan.");
-}
-
-void menuPesan(Pofood &P) {
-    showPenawaran(P);
-    cout << endl;
-    string nama = inputTeks("Nama pelanggan : ");
-    string idP = inputTeks("ID penjual     : ");
-    string idM = inputTeks("ID menu        : ");
-
-    adrRelasi r = findRelasi(P, idP, idM);
-    if (r == NULL) {
-        cout << "Gagal: penawaran tidak ditemukan.\n";
+void menuHapusPenjual(ListPenjual &LPj)
+{
+    addressPenjual J = findElm(LPj, inputTeks("ID penjual : "));
+    if (J == NULL)
+    {
+        cout << "Gagal: penjual tidak ditemukan." << endl;
         return;
     }
-    if (r->info.status == "habis") {
-        cout << "Gagal: menu sedang habis.\n";
+
+    addressPenjual P;
+    if (J == LPj.first)
+    {
+        deleteFirst(LPj, P);
+    }
+    else
+    {
+        addressPenjual Prec = LPj.first;
+        while (Prec->next != J)
+        {
+            Prec = Prec->next;
+        }
+        deleteAfter(LPj, Prec, P);
+    }
+    dealokasi(P);                       // penawaran miliknya ikut terhapus
+    cout << "Penjual berhasil dihapus." << endl;
+}
+
+/* melepas satu penawaran K dari list LP lalu men-dealokasinya */
+static void hapusPenawaran(ListPenawaran &LP, addressPenawaran K)
+{
+    addressPenawaran P;
+    if (K == LP.first)
+    {
+        deleteFirst(LP, P);
+    }
+    else
+    {
+        deleteAfter(LP, K->prev, P);
+    }
+    dealokasi(P);
+}
+
+void menuHapusMenu(ListPenjual &LPj, ListMenu &LM)
+{
+    addressMenu M = findElm(LM, inputTeks("ID menu : "));
+    if (M == NULL)
+    {
+        cout << "Gagal: menu tidak ditemukan." << endl;
         return;
     }
-    int jumlah = inputAngka("Jumlah pesanan : ");
-    if (jumlah == 0 || jumlah > r->info.stok) {
-        cout << "Gagal: jumlah harus 1 sampai " << r->info.stok << ".\n";
+
+    // hapus dulu semua penawaran yang menunjuk menu ini
+    for (addressPenjual J = LPj.first; J != NULL; J = J->next)
+    {
+        addressPenawaran K = findElm(J->LP, M->info.idMenu);
+        if (K != NULL)
+        {
+            hapusPenawaran(J->LP, K);
+        }
+    }
+
+    addressMenu P;
+    if (M == LM.first)
+    {
+        deleteFirst(LM, P);
+    }
+    else
+    {
+        addressMenu Prec = LM.first;
+        while (Prec->next != M)
+        {
+            Prec = Prec->next;
+        }
+        deleteAfter(LM, Prec, P);
+    }
+    dealokasi(P);
+    cout << "Menu berhasil dihapus." << endl;
+}
+
+void menuHapusPenawaran(ListPenjual &LPj)
+{
+    addressPenjual J = findElm(LPj, inputTeks("ID penjual : "));
+    string idMenu = inputTeks("ID menu    : ");
+    addressPenawaran K = NULL;
+    if (J != NULL)
+    {
+        K = findElm(J->LP, idMenu);
+    }
+    if (K == NULL)
+    {
+        cout << "Gagal: penawaran tidak ditemukan." << endl;
         return;
     }
-    int bayar, kirim;
-    do {
-        bayar = inputAngka("Pembayaran (1. lunas, 2. belum bayar) : ");
-    } while (bayar != 1 && bayar != 2);
-    do {
-        kirim = inputAngka("Pengiriman (1. diproses, 2. diambil, 3. dikirim) : ");
-    } while (kirim < 1 || kirim > 3);
+    hapusPenawaran(J->LP, K);
+    cout << "Penawaran berhasil dihapus." << endl;
+}
 
-    string statusBayar = (bayar == 1) ? "lunas" : "belum bayar";
-    string statusKirim = (kirim == 1) ? "diproses" : (kirim == 2) ? "diambil" : "dikirim";
-    int total = jumlah * r->info.harga;
-
-    bool sukses = buatPesanan(P, nama, idP, idM, jumlah, statusBayar, statusKirim);
-    hasil(sukses, "pesanan tidak dapat diproses.");
-    if (sukses) {
-        cout << "Total harga : Rp" << total << endl;
-        cout << "Sisa stok   : " << r->info.stok << endl;
+void tampilPenjual(const ListPenjual &LPj)
+{
+    if (isEmpty(LPj))
+    {
+        cout << "(List penjual kosong)" << endl;
+        return;
+    }
+    for (addressPenjual J = LPj.first; J != NULL; J = J->next)
+    {
+        cout << "[" << J->info.idPenjual << "] " << J->info.nama
+             << " | Kontak: " << J->info.kontak << endl;
     }
 }
 
-void menuPenawaranTermurah(Pofood P) {
-    showMenu(P);
-    string id = inputTeks("ID menu : ");
-    showPenawaranTermurah(P, id);
-}
-
-void menuRiwayat(Pofood P) {
-    string nama = inputTeks("Nama pelanggan : ");
-    showRiwayatPelanggan(P, nama);
-}
-
-void jalankanAplikasi(Pofood &P) {
+void jalankanAplikasi(ListPenjual &LPj, ListMenu &LM, BST &T)
+{
     int pilihan;
-    do {
+    do
+    {
         tampilMenuUtama();
-        pilihan = inputAngka("Pilih : ");
+        pilihan = inputAngka("Pilih : ", 0, 16);
         cout << endl;
-        switch (pilihan) {
-            case 1:  menuTambahPenjual(P); break;
-            case 2:  menuTambahMenu(P); break;
-            case 3:  menuTambahPenawaran(P); break;
-            case 4:  menuHapusPenjual(P); break;
-            case 5:  menuHapusMenu(P); break;
-            case 6:  menuHapusPenawaran(P); break;
-            case 7:  showPenjual(P); break;
-            case 8:  showMenu(P); break;
-            case 9:  showPenawaran(P); break;
-            case 10: menuPesan(P); break;
-            case 11:
-                if (P.root == NULL) cout << "Belum ada pesanan.\n";
-                else showPesanan(P.root);
-                break;
-            case 12: showPendapatanTertinggi(P); break;
-            case 13: showTotalTransaksi(P); break;
-            case 14: showMenuTerlaris(P); break;
-            case 15: menuPenawaranTermurah(P); break;
-            case 16: menuRiwayat(P); break;
-            case 0:  cout << "Terima kasih.\n"; break;
-            default: cout << "Pilihan tidak tersedia.\n";
+        switch (pilihan)
+        {
+            case 1:  menuTambahPenjual(LPj); break;
+            case 2:  menuTambahMenu(LM); break;
+            case 3:  menuTambahPenawaran(LPj, LM); break;
+            case 4:  menuHapusPenjual(LPj); break;
+            case 5:  menuHapusMenu(LPj, LM); break;
+            case 6:  menuHapusPenawaran(LPj); break;
+            case 7:  tampilPenjual(LPj); break;
+            case 8:  printInfo(LM); break;
+            case 9:  printInfo(LPj); break;
+            case 10: printInfo(LPj); khusus1(LPj, T); break;
+            case 11: inOrder(T); break;
+            case 12: khusus3(LPj, T); break;
+            case 13: khusus4(T); break;
+            case 14: bonus1(LPj, LM, T); break;
+            case 15: printInfo(LM); bonus2(LPj, LM, T); break;
+            case 16: bonus3(LPj, LM, T); break;
+            case 0:  cout << "Terima kasih." << endl; break;
         }
     } while (pilihan != 0);
 }

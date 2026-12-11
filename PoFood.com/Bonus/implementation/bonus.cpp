@@ -1,7 +1,7 @@
 #include "../header/bonus.h"
 
 
-static int totalPelanggan(addressNode root, const string &nama)
+int totalPelanggan(addressNode root, const string &nama)
 {
     int hasil = 0;
     if (root != NULL)

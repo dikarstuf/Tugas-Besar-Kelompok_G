@@ -1,49 +1,50 @@
 #include "../header/khusus.h"
+#include "../../interface.h"
 
-void khusus1(Pofood &P)
+void khusus1(ListPenjual &LPj, BST &T)
 /* I.S. Multi Linked List penawaran dan BST pesanan terdefinisi.
    F.S. Melakukan pemesanan pre-order dengan memilih penjual dan menu yang
         ditawarkan, serta memperbarui stok menu setelah transaksi berhasil.
 */
 {
-    Pesanan x;
-    cout << "Nama pelanggan : ";
-    getline(cin >> ws, x.namaPelanggan);
-    cout << "ID penjual     : ";
-    cin >> x.idPenjual;
-    cout << "ID menu        : ";
-    cin >> x.idMenu;
+    infotypePesanan x;
+    x.namaPelanggan = inputTeks("Nama pelanggan : ");
+    x.idPenjual = inputTeks("ID penjual     : ");
+    x.idMenu = inputTeks("ID menu        : ");
 
-    adrRelasi r = findRelasi(P, x.idPenjual, x.idMenu);
-    if (r == NULL) {
-        cout << "Penawaran tidak ditemukan.\n";
+    addressPenjual J = findElm(LPj, x.idPenjual);
+    addressPenawaran r = NULL;
+    if (J != NULL)
+    {
+        r = findElm(J->LP, x.idMenu);
+    }
+    if (r == NULL)
+    {
+        cout << "Penawaran tidak ditemukan." << endl;
         return;
     }
-    if (r->info.status == "habis" || r->info.stok == 0) {
-        cout << "Menu sedang habis.\n";
+    if (r->info.status == "habis" || r->info.stok == 0)
+    {
+        cout << "Menu sedang habis." << endl;
         return;
     }
 
     cout << "Harga          : Rp" << r->info.harga << endl;
     cout << "Stok           : " << r->info.stok << endl;
-    cout << "Jumlah pesanan : ";
-    if (!(cin >> x.jumlah) || x.jumlah <= 0 || x.jumlah > r->info.stok) {
-        cin.clear();
-        cin.ignore(1000, '\n');
-        cout << "Jumlah pesanan tidak valid.\n";
-        return;
-    }
+    x.jumlahPesanan = inputAngka("Jumlah pesanan : ", 1, r->info.stok);
 
-    cout << "Status pembayaran (lunas/belum) : ";
-    getline(cin >> ws, x.statusBayar);
-    cout << "Status (diproses/diambil/dikirim) : ";
-    getline(cin >> ws, x.statusKirim);
+    int bayar = inputAngka("Pembayaran (1. lunas, 2. belum bayar) : ", 1, 2);
+    x.statusPembayaran = (bayar == 1) ? "lunas" : "belum bayar";
 
-    x.totalHarga = x.jumlah * r->info.harga;
-    khusus2(P, x);
+    int ambil = inputAngka("Pengambilan (1. menunggu, 2. diambil, 3. dikirim) : ", 1, 3);
+    x.statusPengambilan = (ambil == 1) ? "menunggu" : (ambil == 2) ? "diambil" : "dikirim";
 
-    r->info.stok -= x.jumlah;
-    if (r->info.stok == 0) {
+    x.totalHarga = x.jumlahPesanan * r->info.harga;
+    khusus2(T, x);
+
+    r->info.stok -= x.jumlahPesanan;
+    if (r->info.stok == 0)
+    {
         r->info.status = "habis";
     }
 
@@ -51,44 +52,33 @@ void khusus1(Pofood &P)
     cout << "Sisa stok : " << r->info.stok << endl;
 }
 
-void khusus2(Pofood &P, Pesanan x)
-
+void khusus2(BST &T, infotypePesanan x)
 {
-    insertPesanan(P.root, x);
+    insertNode(T, createNode(x));
 }
 
-static int hitungPendapatan(adrPesanan root, string idPenjual)
-{
-    if (root == NULL) {
-        return 0;
-    }
-    int nilai = 0;
-    if (root->info.idPenjual == idPenjual) {
-        nilai = root->info.totalHarga;
-    }
-    return nilai + hitungPendapatan(root->left, idPenjual)
-                 + hitungPendapatan(root->right, idPenjual);
-}
-
-void khusus3(Pofood P)
-
-*/
+void khusus3(const ListPenjual &LPj, const BST &T)
 {
     int maks = 0;
-    for (adrPenjual p = P.LP.first; p != NULL; p = p->next) {
-        int total = hitungPendapatan(P.root, p->info.idPenjual);
-        if (total > maks) {
+    for (addressPenjual p = LPj.first; p != NULL; p = p->next)
+    {
+        int total = pendapatanPenjual(T, p->info.idPenjual);
+        if (total > maks)
+        {
             maks = total;
         }
     }
 
-    if (maks == 0) {
-        cout << "Belum ada pendapatan.\n";
+    if (maks == 0)
+    {
+        cout << "Belum ada pendapatan." << endl;
         return;
     }
 
-    for (adrPenjual p = P.LP.first; p != NULL; p = p->next) {
-        if (hitungPendapatan(P.root, p->info.idPenjual) == maks) {
+    for (addressPenjual p = LPj.first; p != NULL; p = p->next)
+    {
+        if (pendapatanPenjual(T, p->info.idPenjual) == maks)
+        {
             cout << "ID penjual : " << p->info.idPenjual << endl;
             cout << "Nama       : " << p->info.nama << endl;
             cout << "Kontak     : " << p->info.kontak << endl;
@@ -97,18 +87,11 @@ void khusus3(Pofood P)
     }
 }
 
-static int hitungTransaksi(adrPesanan root)
-{
-    if (root == NULL) {
-        return 0;
-    }
-    return 1 + hitungTransaksi(root->left) + hitungTransaksi(root->right);
-}
-
-void khusus4(Pofood P)
+void khusus4(const BST &T)
 /* I.S. BST pesanan terdefinisi, mungkin kosong.
    F.S. Menampilkan total transaksi aplikasi.
 */
 {
-    cout << "Total transaksi aplikasi : " << hitungTransaksi(P.root) << endl;
+    cout << "Jumlah transaksi      : " << jumlahNode(T) << endl;
+    cout << "Total nilai transaksi : Rp" << totalTransaksi(T) << endl;
 }
